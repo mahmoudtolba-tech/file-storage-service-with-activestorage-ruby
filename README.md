@@ -1,32 +1,15 @@
 # FileStorage Service
 
-A production‑ready Ruby on Rails application that provides a simple file storage API using **ActiveStorage**. The service supports uploading, downloading, listing, and deleting files, with a clean architecture built around repositories and service objects.
+A production‑ready Ruby on Rails service that provides file upload and download capabilities using **ActiveStorage**. The project follows clean architecture principles with a repository pattern, service layer, and dependency injection.
 
 ## Features
 
-- **RESTful JSON API** (`/api/v1/files`)
-- **ActiveStorage** backed by local disk (configurable to S3 or other services)
-- Repository pattern for data access
-- Service layer for business logic
-- RSpec test suite with FactoryBot & Faker
-- Docker & docker‑compose for development and CI
-- GitHub Actions CI pipeline (lint, test, build)
+- Upload arbitrary files (images, PDFs, etc.) via a JSON API.
+- Secure, time‑limited download URLs.
+- PostgreSQL persistence.
+- Redis for caching / background job support (future).
+- Dockerised development environment.
+- Full test suite with RSpec.
+- Linting with RuboCop.
 
-## Stack
-
-| Component | Version |
-|-----------|---------|
-| Ruby      | 3.2.2   |
-| Rails     | 7.1.x   |
-| PostgreSQL| 15.x    |
-| Redis     | 7.x     |
-| RSpec     | 6.1.x   |
-
-## Getting Started
-
-### Prerequisites
-
-- Docker & Docker Compose
-- (Optional) `direnv` or `dotenv` for local env handling
-
-### Setup
+## Architecture Overview
