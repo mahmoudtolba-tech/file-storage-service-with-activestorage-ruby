@@ -6,27 +6,27 @@ require "rails/all"
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
-module FilestorageService
+module FileStorageService
   class Application < Rails::Application
     config.load_defaults 7.1
 
-    # Use environment variables for configuration
-    config.active_storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", "local").to_sym
+    # Use PostgreSQL connection pooling
+    config.active_record.database_selector = { delay: 2.seconds }
+    config.active_record.database_resolver = ActiveRecord::Middleware::DatabaseSelector::Resolver
+    config.active_record.database_resolver_context = ActiveRecord::Middleware::DatabaseSelector::Resolver::Session
 
-    # Enable Redis cache store if REDIS_URL is present
-    if ENV["REDIS_URL"]
-      config.cache_store = :redis_cache_store, { url: ENV["REDIS_URL"] }
-    end
+    # Enable ActiveStorage
+    config.active_storage.service = :local
 
-    # Use sidekiq for ActiveJob (optional, future‑proof)
-    config.active_job.queue_adapter = :sidekiq if defined?(Sidekiq)
+    # Use Redis for caching (future background jobs)
+    config.cache_store = :redis_cache_store, { url: ENV.fetch("REDIS_URL") { "redis://localhost:6379/1" } }
 
-    # Logging
-    config.log_level = :debug
+    # Logging format
+    config.log_formatter = ::Logger::Formatter.new
     config.log_tags = [:request_id]
 
-    # Eager load lib folder (repositories, services)
-    config.eager_load_paths << Rails.root.join("app", "repositories")
-    config.eager_load_paths << Rails.root.join("app", "services")
+    # Load custom directories
+    config.autoload_paths << Rails.root.join("app", "repositories")
+    config.autoload_paths << Rails.root.join("app", "services")
   end
 end
