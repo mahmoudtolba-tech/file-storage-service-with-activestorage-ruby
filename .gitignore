@@ -1,46 +1,22 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# Ruby / Rails
 /.bundle
-/log/*.log
+/log/*
 /tmp
-/tmp/*
-!/tmp/.keep
-/db/*.sqlite3
-/db/*.sqlite3-journal
+!/tmp/pids
+!/tmp/cache
+!/tmp/sockets
 /public/assets
-/public/packs
 /node_modules
-/yarn-error.log
-/coverage
-/.byebug_history
-/.rspec_status
-/.secret
 /.env
-/.env.*.local
-
-# IDEs and editors
-/.idea
-/.vscode
-*.sublime-project
-*.sublime-workspace
-
-# System files
+/.byebug_history
+/*.rbc
+/coverage/
+/spec/tmp
 .DS_Store
-Thumbs.db
-
-# Docker
-docker-compose.override.yml
-docker-compose.*.yml
-
-# Bundler
-/.bundle
-
-# Credentials
-/config/master.key
-
-# Log files
-log/*.log
-
-# Temporary files
-tmp/**/*
+/.sass-cache
+/.yardoc
+/.rubocop-*
+/coverage/
+/tmp/
+/tmp/pids/
+/tmp/sockets/
+/tmp/cache/
