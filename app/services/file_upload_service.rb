@@ -1,60 +1,25 @@
-# frozen_string_literal: true
-
-# Service object responsible for handling file upload business rules.
-# It validates the incoming file, delegates persistence to the repository,
-# and returns a presentation hash.
-
+# Service object handling the upload use‑case.
+# It delegates persistence to the repository and encapsulates any additional
+# business rules (e.g., antivirus scanning, quota checks) in the future.
 class FileUploadService
-  MAX_FILE_SIZE = 10.megabytes
-  ALLOWED_CONTENT_TYPES = %w[image/png image/jpeg application/pdf].freeze
-
-  def initialize(repository: FileRepository.new)
+  def initialize(repository: FileRecordRepository.new)
     @repository = repository
   end
 
-  # +uploaded_file+ is an instance of ActionDispatch::Http::UploadedFile
-  # Returns a hash with the stored file metadata.
-  def call(uploaded_file)
-    validate!(uploaded_file)
-
-    attributes = {
-      filename: uploaded_file.original_filename,
-      content_type: uploaded_file.content_type,
-      byte_size: uploaded_file.size,
-      file: uploaded_file
-    }
-
-    record = @repository.create(attributes)
-
-    {
-      id: record.id,
-      filename: record.filename,
-      content_type: record.content_type,
-      byte_size: record.byte_size,
-      url: record.signed_url
-    }
-  rescue StandardError => e
-    Rails.logger.error "File upload failed: #{e.message}"
-    raise e
-  end
-
-  private
-
-  def validate!(uploaded_file)
-    unless uploaded_file.respond_to?(:size) && uploaded_file.respond_to?(:content_type)
-      raise ArgumentError, "Invalid file object"
+  # Executes the upload.
+  #
+  # @param uploaded_io [ActionDispatch::Http::UploadedFile]
+  # @return [FileRecord] the newly created record
+  # @raise [StandardError] for any unexpected failures
+  def call(uploaded_io)
+    ActiveRecord::Base.transaction do
+      @repository.create(uploaded_io)
     end
-
-    if uploaded_file.size.zero?
-      raise ArgumentError, "File cannot be empty"
-    end
-
-    if uploaded_file.size > MAX_FILE_SIZE
-      raise ArgumentError, "File exceeds maximum size of #{MAX_FILE_SIZE / 1.megabyte} MB"
-    end
-
-    unless ALLOWED_CONTENT_TYPES.include?(uploaded_file.content_type)
-      raise ArgumentError, "Unsupported content type: #{uploaded_file.content_type}"
-    end
+  rescue ActiveRecord::RecordInvalid => e
+    Rails.logger.warn "File upload failed validation: #{e.record.errors.full_messages.join(', ')}"
+    raise
+  rescue => e
+    Rails.logger.error "Unexpected error during file upload: #{e.message}"
+    raise
   end
 end
