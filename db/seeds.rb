@@ -1,37 +1,23 @@
-# Seed data for development/testing
+# Seed data for development environment.
 
-puts "Seeding sample files..."
+puts "Creating sample files..."
 
-# Create a few dummy files using Faker
-require "open-uri"
+# Ensure ActiveStorage service directory exists
+FileUtils.mkdir_p(Rails.root.join("storage"))
 
-5.times do
-  filename = Faker::File.file_name(ext: %w[png jpg pdf])
-  content_type = case File.extname(filename)
-                 when ".png" then "image/png"
-                 when ".jpg", ".jpeg" then "image/jpeg"
-                 when ".pdf" then "application/pdf"
-                 else "application/octet-stream"
-                 end
-  file = Tempfile.new(filename)
-  file.binmode
-  file.write(Faker::LoremFlickr.image(size: "300x300", search_terms: ["nature"])) if content_type.start_with?("image")
-  file.write(Faker::Lorem.paragraph(sentence_count: 5)) if content_type == "application/pdf"
-  file.rewind
+sample_files = [
+  { filename: "sample.txt", content: "Hello, ActiveStorage!", content_type: "text/plain" },
+  { filename: "image.png", content: Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAn8B9V+TI5sAAAAASUVORK5CYII="), content_type: "image/png" }
+]
 
-  uploaded_file = ActionDispatch::Http::UploadedFile.new(
-    filename: filename,
-    type: content_type,
-    tempfile: file
+sample_files.each do |sf|
+  uploaded = ActionDispatch::Http::UploadedFile.new(
+    filename: sf[:filename],
+    type: sf[:content_type],
+    tempfile: Tempfile.new(sf[:filename]).tap { |f| f.binmode; f.write(sf[:content]); f.rewind }
   )
-
-  begin
-    FileUploadService.new.call(uploaded_file)
-    puts "Created #{filename}"
-  rescue => e
-    puts "Failed to create #{filename}: #{e.message}"
-  ensure
-    file.close
-    file.unlink
-  end
+  FileUploadService.new.call(uploaded)
+  puts "Created #{sf[:filename]}"
 end
+
+puts "Seed completed."
