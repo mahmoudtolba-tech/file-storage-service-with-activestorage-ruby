@@ -1,39 +1,36 @@
-# frozen_string_literal: true
-
-# Repository pattern for FileRecord data access.
+# Repository layer abstracting persistence concerns for FileRecord.
+# It enables easy mocking/stubbing in tests and isolates ActiveRecord usage.
 class FileRecordRepository
-  # Find a FileRecord by ID.
-  #
-  # @param id [Integer] the primary key
-  # @return [FileRecord, nil]
-  def find(id)
-    FileRecord.find_by(id: id)
+  # Returns all FileRecord instances ordered by newest first.
+  def all
+    FileRecord.order(created_at: :desc)
   end
 
-  # Persist a new FileRecord.
+  # Finds a FileRecord by its UUID/ID. Raises ActiveRecord::RecordNotFound on miss.
   #
-  # @param attrs [Hash] attributes for creation
-  # @param attached_io [IO] file IO object to attach
+  # @param id [Integer, String] the primary key
+  # @return [FileRecord]
+  def find(id)
+    FileRecord.find(id)
+  end
+
+  # Persists a new FileRecord with an attached file.
+  #
+  # @param uploaded_io [ActionDispatch::Http::UploadedFile] the uploaded file object
   # @return [FileRecord] the persisted record
   # @raise [ActiveRecord::RecordInvalid] if validation fails
-  def create(attrs:, attached_io:)
-    FileRecord.transaction do
-      record = FileRecord.new(attrs)
-      record.uploaded_file.attach(io: attached_io, filename: attrs[:filename])
-      record.save!
-      record
-    end
-  end
-
-  # Delete a FileRecord.
-  #
-  # @param id [Integer] the primary key
-  # @return [Boolean] true if destroyed
-  def destroy(id)
-    record = find(id)
-    return false unless record
-
-    record.destroy!
-    true
+  def create(uploaded_io)
+    record = FileRecord.new(
+      filename: uploaded_io.original_filename,
+      content_type: uploaded_io.content_type,
+      byte_size: uploaded_io.size
+    )
+    record.file.attach(
+      io: uploaded_io,
+      filename: uploaded_io.original_filename,
+      content_type: uploaded_io.content_type
+    )
+    record.save!
+    record
   end
 end
